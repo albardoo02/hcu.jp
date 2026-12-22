@@ -24,9 +24,9 @@ pages/site.config.ts                 自己紹介・Works・Skills・宣伝文�
 
 ### マイクラ演出
 
-広い画面 (幅 1400px 以上) では右端にブロックの柱が立ち、`pages/site.config.ts` の `minecraft.name` のスキンを着たプレイヤーが乗ります。
+本文の右に余白がある画面 (幅約 1200px 以上) では右端にブロックの柱が立ち、`pages/site.config.ts` の `minecraft` のスキンを着たプレイヤーが乗ります (余白に合わせてブロックの大きさが変わります)。
 下にスクロールすると足元のブロックを掘り (ヒビ → 破壊 → 落下)、上にスクロールするとブロックを置いて積み上がります。
-スキンとマントは `functions/api/skin.ts` が Mojang API から取得して同一オリジンで返します (1 日キャッシュ)。
+スキンとマントは `functions/api/skin.ts` が UUID で取得して同一オリジンで返します (1 日キャッシュ)。Mojang が Cloudflare からのアクセスを拒否したときは mc-heads.net などのミラーを使います。
 ブロックのテクスチャは `web/src/craft/textures.ts` でコードから生成した自作ピクセルアートです。
 three.js / skinview3d は表示するときだけ遅延読み込みし、`prefers-reduced-motion` のときは表示しません。
 
