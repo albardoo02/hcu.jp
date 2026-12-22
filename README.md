@@ -1,98 +1,57 @@
 # hcu.jp
 
-- **未ログイン** → GitHub 風のポートフォリオ (グラフは GitHub API の実データ、ホバーで詳細) + AzisabaNetwork の宣伝
-- **ログイン済み** → 自宅のルータ・サーバ・NAS の管理画面に **ワンクリック** で入れるダッシュボード (`/portfolio` でポートフォリオも見られます)
-- **短縮 URL** → `hcu.jp/pc` などの旧 `.htaccess` のリダイレクトをそのまま維持 (301)
+albardoo02 のポートフォリオサイト。Cloudflare Pages で動きます。
 
-- **TypeScript** — バックエンド: Hono + Node.js 22 (`node:sqlite`)、フロントエンド: React 19 + Vite + Tailwind CSS v4
-- **認証** — ユーザー名 + パスワード (scrypt)、TOTP 二段階認証、ログイン試行制限、CSRF 対策。新規登録なし (CLI で作成)
-- **デバイス プロキシ** — `router.hcu.jp` のようにデバイスごとのサブドメインで LAN 内機器に認証付きで中継 (WebSocket 対応)
-- **ステータス表示 / Wake-on-LAN / Ctrl+K 検索 / 数字キーで即起動**
+| ページ | 内容 |
+| --- | --- |
+| `/` | 自己紹介・スキル |
+| `/projects` | 制作物 (Works)・ピン留めリポジトリ・貢献したリポジトリ |
+| `/activity` | GitHub の活動グラフ (コントリビューション・言語・時間帯) |
+| `/azisaba` | Azisaba Network の紹介 |
 
-## 仕組み
+グラフは GitHub API の実データです。旧 `.htaccess` の短縮 URL (`/pc`, `/mobile`, `/en`, `/app`) も 301 で維持しています。
+
+## 構成
 
 ```
-ブラウザ ──https──▶ Cloudflare ──Tunnel──▶ 自宅サーバ (このアプリ :8787)
-                                              ├─ hcu.jp          → ダッシュボード
-                                              ├─ router.hcu.jp   → 192.168.1.1   (要ログイン)
-                                              └─ nas.hcu.jp      → 192.168.1.20  (要ログイン)
+web/                                 React 19 + Vite + Tailwind CSS v4 (SPA)
+functions/api/public/portfolio.ts    GitHub データを返す Pages Function (エッジで 1 時間キャッシュ)
+shared/github-core.ts                GitHub API の取得処理
+pages/site.config.ts                 自己紹介・Works・Skills・宣伝文・短縮 URL・OGP
 ```
 
-セッション Cookie を `.hcu.jp` に発行するので、一度ログインすれば全サブドメインに入れます。
-未ログインで `router.hcu.jp` を開くとログイン画面に飛び、ログイン後に元のページへ戻ります。
-ルータ側のポート開放は不要です。
+表示内容の編集は **`pages/site.config.ts` だけ** で完結します。
 
-## セットアップ (自宅サーバ)
+### マイクラ演出
 
-```bash
-git clone <this repo> hcu-jp && cd hcu-jp
-cp hcu.config.example.yaml hcu.config.yaml   # デバイスの IP などを編集
-```
+広い画面 (幅 1400px 以上) では右端にブロックの柱が立ち、`pages/site.config.ts` の `minecraft.name` のスキンを着たプレイヤーが乗ります。
+下にスクロールすると足元のブロックを掘り (ヒビ → 破壊 → 落下)、上にスクロールするとブロックを置いて積み上がります。
+スキンとマントは `functions/api/skin.ts` が Mojang API から取得して同一オリジンで返します (1 日キャッシュ)。
+ブロックのテクスチャは `web/src/craft/textures.ts` でコードから生成した自作ピクセルアートです。
+three.js / skinview3d は表示するときだけ遅延読み込みし、`prefers-reduced-motion` のときは表示しません。
 
-### 1. Cloudflare Tunnel
+### 配色
 
-1. Cloudflare ダッシュボード → Zero Trust → Networks → Tunnels → **Create a tunnel** (cloudflared)
-2. 表示されたトークンを `.env` に `TUNNEL_TOKEN=...` として保存
-3. Public Hostname を 2 つ追加 (どちらも Service: `HTTP` / `localhost:8787`)
-   - `hcu.jp`
-   - `*.hcu.jp`
-4. DNS に `*` の CNAME (`<tunnel-id>.cfargotunnel.com`, Proxied) が無ければ手動で追加
+配色はライト (白 × グレー、アクセントに水色) が標準で、右上のボタンでダークに切り替えられます (選択は localStorage に保存)。
+色は `web/src/styles.css` の `:root` (ライト) と `.dark` (ダーク) の変数で一括管理しています。短縮 URL はビルド時に `_redirects` に変換され、`/pc/foo` のような下位パスも転送先に付きます。
 
-### 2. 起動
+## デプロイ
 
-```bash
-docker compose up -d --build
-docker compose exec hcu npx tsx server/cli.ts add <ユーザー名>
-```
+Cloudflare Pages の Git 連携で、push すると自動でビルド・公開されます。
+設定手順 (ビルド設定・GITHUB_TOKEN・カスタムドメイン・旧 Tunnel 構成からの移行) は **[docs/cloudflare.md](docs/cloudflare.md)** にまとめています。
 
-ログイン後、右上メニュー → 設定 から **二段階認証を有効化** してください。
-
-### Docker を使わない場合
-
-```bash
-npm ci && npm run build
-npm run user -- add <ユーザー名>
-npm start            # PORT=8787
-```
-
-## ポートフォリオ
-
-`hcu.config.yaml` の `portfolio:` で GitHub ユーザー名、自己紹介、宣伝する Organization と文言を設定します。
-
-環境変数 `GITHUB_TOKEN` を設定すると、コントリビューション数・カレンダー・コミット言語・PR/Issue 数も表示されます
-(無くてもプロフィール・言語・時間帯グラフ・リポジトリは表示されます)。
-**fine-grained token で「Public repositories (read-only)」だけ** にしてください。`repo` 権限付きのトークンだと非公開の
-Organization やプライベートリポジトリのコミットまで集計・公開されてしまいます。
-
-データは 1 時間キャッシュされ、`data/github-cache.json` に保存されます。
-
-## 短縮 URL
-
-旧 `.htaccess` の `Redirect permanent` を `redirects:` に移植済みです (`pc`, `mobile`, `pcr`, `en`, `app`)。
-追加はキーと URL を書き足すだけ。`.php` / `.html` の拡張子省略ルールは PHP を使わなくなったので不要になりました。
-
-## ユーザー管理
-
-```bash
-npm run user -- add <name>        # 作成
-npm run user -- passwd <name>     # パスワード変更 (全セッション無効化)
-npm run user -- reset-2fa <name>  # 2FA を解除 (スマホ紛失時)
-npm run user -- del <name>
-npm run user -- list
-```
+- Build command: `npm run build` / Build output directory: `dist`
+- Secret: `GITHUB_TOKEN` (任意、fine-grained の Public repositories read-only)
 
 ## 開発
 
 ```bash
 npm install
-npm run user -- add dev
-npm run dev     # http://localhost:5173
+echo "GITHUB_TOKEN=github_pat_..." > .dev.vars   # 任意 (.gitignore 済み)
+npm run dev        # http://localhost:5173 (API は wrangler :8788 に転送)
+npm run preview    # ビルドして本番同様に http://localhost:8788 で確認
+npm run deploy     # wrangler で直接デプロイ (要 wrangler login)
 ```
 
-開発時は `hcu.config.yaml` の `site.scheme: http`, `baseDomain: localhost:8787` にし、`cookieDomain` を消してください。
-
-## 注意
-
-- 管理画面によっては (古いルータ等) サブドメイン経由だと表示が崩れるものがあります。その場合は `noProxy: true` にして LAN ボタンで直接開いてください。
-- Wake-on-LAN はアプリが LAN と同じネットワークにいる必要があります (compose では `network_mode: host`)。
-- `data/hcu.db` にユーザーとセッションが入ります。バックアップ推奨。
+ページを増やすときは `web/src/App.tsx` の `ROUTES` と `web/src/components/Layout.tsx` の `NAV` に追加し、
+`vite.config.ts` の `PAGES` (短縮 URL との衝突チェック) にも足してください。
