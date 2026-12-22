@@ -9,8 +9,12 @@ export const site = {
   description: "albardoo02 のポートフォリオ。Minecraft プラグイン (Paper / Kotlin・Java)、Web、ブラウザ拡張、Android アプリなどを作っています。",
 };
 
-/** スクロール演出 (ブロックを掘る / 積むプレイヤー) に使う Minecraft の名前。null で演出なし */
-export const minecraft: { name: string } | null = { name: "albardoo02" };
+/**
+ * スクロール演出 (ブロックを掘る / 積むプレイヤー) に使う Minecraft アカウント。null で演出なし。
+ * uuid は https://api.mojang.com/users/profiles/minecraft/<名前> の id
+ * (Mojang の名前検索 API は Cloudflare から使えないため、UUID で指定する)
+ */
+export const minecraft: { name: string; uuid: string } | null = { name: "albardoo02", uuid: "760e047bcdd4472cbb69c0dcf42531f6" };
 
 export const portfolio: PortfolioContent = {
   github: "albardoo02",

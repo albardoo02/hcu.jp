@@ -25,7 +25,7 @@ export interface CraftOptions {
 export interface Craft {
   /** 0 = ページ最上部、1 = 最下部 */
   setProgress(p: number): void;
-  setSize(width: number, height: number): void;
+  setSize(width: number, height: number, blockPx: number): void;
   dispose(): void;
 }
 
@@ -276,7 +276,8 @@ export async function createCraft(opts: CraftOptions): Promise<Craft> {
       progress = p;
       target = n * (1 - p);
     },
-    setSize(w, h) {
+    setSize(w, h, blockPx) {
+      opts.blockPx = blockPx;
       viewer.setSize(w, h);
       placeCamera(w, h);
       build(h);
