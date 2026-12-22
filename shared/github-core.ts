@@ -64,15 +64,26 @@ const color = (name: string, c?: string | null) => c ?? LANG_COLORS[name] ?? "#8
 
 
 async function gh<T>(ctx: Ctx, path: string): Promise<T> {
+  const token = ctx.token; // 並行するリクエストが途中で ctx.token を消しても判定できるよう保持
   const res = await fetch(`https://api.github.com${path}`, {
     headers: {
       accept: "application/vnd.github+json",
       "user-agent": "hcu-portal",
-      ...(ctx.token ? { authorization: `Bearer ${ctx.token}` } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { message?: string };
+    // トークンが無効 (期限切れ・再発行直後) なら以降はトークンなしで、組織のトークン制限ならこのリクエストだけトークンなしで取り直す
+    if (token && res.status === 401) {
+      if (ctx.token) ctx.warn("GITHUB_TOKEN が無効です (401) → トークンなしで取得");
+      ctx.token = undefined;
+      return gh<T>(ctx, path);
+    }
+    if (token && res.status === 403 && /personal access token/i.test(body.message ?? "")) {
+      ctx.warn(`${path.split("?")[0]}: 組織がこのトークンを拒否 → トークンなしで取得 (${body.message})`);
+      return gh<T>({ ...ctx, token: undefined }, path);
+    }
     const reset = res.headers.get("x-ratelimit-remaining") === "0" ? ` (レート制限: ${new Date(Number(res.headers.get("x-ratelimit-reset")) * 1000).toLocaleTimeString("ja-JP")} に解除)` : "";
     throw new Error(`${path.split("?")[0]} → ${res.status} ${body.message ?? ""}${reset}`);
   }
