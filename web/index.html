@@ -3,7 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#07070d" />
+    <meta name="theme-color" content="#f3f9fe" />
+    <script>
+      // 保存されたテーマを描画前に適用 (標準はライト)
+      try { if (localStorage.getItem("theme") === "dark") { document.documentElement.classList.add("dark"); document.querySelector('meta[name="theme-color"]').content = "#06090f"; } } catch {}
+    </script>
     <meta name="robots" content="noindex" />
     <title>hcu.jp</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

@@ -1,58 +1,36 @@
-import { useCallback, useEffect, useState } from "react";
-import { api, ApiError, navigate, type Me } from "./api";
-import { Login } from "./pages/Login";
-import { Dashboard } from "./pages/Dashboard";
-import { Settings } from "./pages/Settings";
-import { Portfolio } from "./pages/Portfolio";
+import { useEffect, type ComponentType } from "react";
+import { Layout } from "./components/Layout";
+import { Link, usePath } from "./router";
+import { Home } from "./pages/Home";
+import { Projects } from "./pages/Projects";
+import { Activity } from "./pages/Activity";
+import { Azisaba } from "./pages/Azisaba";
+import { PageTitle } from "./components/ui";
 
-function usePath() {
-  const [path, setPath] = useState(location.pathname);
-  useEffect(() => {
-    const on = () => setPath(location.pathname);
-    addEventListener("popstate", on);
-    return () => removeEventListener("popstate", on);
-  }, []);
-  return path;
-}
+/** ページ一覧。ここに足すと URL が増えます (pages/site.config.ts の短縮 URL と重ならないように) */
+export const ROUTES: Record<string, { title: string; page: ComponentType }> = {
+  "/": { title: "", page: Home },
+  "/projects": { title: "Projects", page: Projects },
+  "/activity": { title: "Activity", page: Activity },
+  "/azisaba": { title: "Azisaba", page: Azisaba },
+};
+
+const SITE = "albardoo02 — hcu.jp";
 
 export function App() {
   const path = usePath();
-  const [me, setMe] = useState<Me | null | undefined>(undefined);
-
-  const refresh = useCallback(async () => {
-    try {
-      setMe(await api<Me>("/api/me"));
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401) setMe(null);
-      else throw e;
-    }
-  }, []);
-
-  useEffect(() => { refresh(); }, [refresh]);
-
+  const route = ROUTES[path];
   useEffect(() => {
-    if (me === null && path === "/settings") {
-      const next = location.pathname + location.search;
-      navigate(next === "/" ? "/login" : `/login?next=${encodeURIComponent(next)}`);
-    }
-    if (me && path === "/login") navigate("/");
-  }, [me, path]);
-
-  useEffect(() => {
-    document.title = path === "/settings" ? "設定 — hcu.jp" : path === "/login" ? "ログイン — hcu.jp" : me === null || path === "/portfolio" ? "albardoo02 — hcu.jp" : "hcu.jp";
-  }, [path, me]);
-
-  if (me === undefined) return <Splash />;
-  if (path === "/login") return <Login onLogin={refresh} />;
-  if (path === "/portfolio" || !me) return <Portfolio me={me} />;
-  if (path === "/settings") return <Settings me={me} onChange={refresh} />;
-  return <Dashboard me={me} />;
+    document.title = route ? (route.title ? `${route.title} — ${SITE}` : SITE) : `Not Found — ${SITE}`;
+  }, [route]);
+  const Page = route?.page ?? NotFound;
+  return <Layout path={path}><Page key={path} /></Layout>;
 }
 
-function Splash() {
+function NotFound() {
   return (
-    <div className="grid min-h-dvh place-items-center">
-      <div className="size-8 animate-spin rounded-full border-2 border-violet-400/30 border-t-violet-300" />
-    </div>
+    <PageTitle eyebrow="404" title="ページが見つかりません">
+      <Link href="/" className="text-accent hover:text-fg">トップへ戻る →</Link>
+    </PageTitle>
   );
 }

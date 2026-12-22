@@ -1,0 +1,9 @@
+# Cloudflare Pages の設定 (詳しくは docs/cloudflare.md)
+# このファイルがあると、ダッシュボードより こちらの値が優先されます。
+name = "hcu-jp"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-01"
+
+# GITHUB_TOKEN は秘密情報なのでここに書かず、ダッシュボードの Secret か
+#   npx wrangler pages secret put GITHUB_TOKEN --project-name hcu-jp
+# で登録してください。

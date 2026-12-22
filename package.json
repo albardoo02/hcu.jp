@@ -7,37 +7,28 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "dev": "concurrently -k -n api,web -c magenta,cyan \"npm:dev:api\" \"npm:dev:web\"",
-    "dev:api": "tsx watch server/index.ts",
-    "dev:web": "vite",
+    "dev": "mkdir -p dist && concurrently -k -n api,web -c magenta,cyan \"wrangler pages dev dist --port 8788\" \"vite\"",
     "build": "vite build",
-    "start": "tsx server/index.ts",
-    "user": "tsx server/cli.ts",
-    "typecheck": "tsc --noEmit",
-    "github:check": "tsx server/github-check.ts"
-  },
-  "dependencies": {
-    "@hono/node-server": "^1.13.7",
-    "hono": "^4.6.14",
-    "http-proxy": "^1.18.1",
-    "qrcode": "^1.5.4",
-    "tsx": "^4.19.2",
-    "yaml": "^2.6.1"
+    "preview": "vite build && wrangler pages dev dist --port 8788",
+    "deploy": "vite build && wrangler pages deploy dist --project-name hcu-jp",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
-    "@types/http-proxy": "^1.17.15",
     "@types/node": "^22.10.2",
-    "@types/qrcode": "^1.5.5",
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
+    "@types/three": "^0.156.0",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.0",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "skinview3d": "^3.4.2",
     "tailwindcss": "^4.0.0",
+    "three": "^0.156.1",
     "typescript": "^5.7.2",
-    "vite": "^6.0.5"
+    "vite": "^6.0.5",
+    "wrangler": "^4.0.0"
   }
 }

@@ -13,5 +13,5 @@
     "resolveJsonModule": true,
     "isolatedModules": true
   },
-  "include": ["server", "web/src", "vite.config.ts"]
+  "include": ["web/src", "shared", "pages", "functions", "vite.config.ts"]
 }

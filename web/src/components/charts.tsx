@@ -58,7 +58,7 @@ function Tip({ x, y, w, children }: { x: number; y: number; w: number; children:
   // 右端ではみ出さないよう左右を切り替え
   const flip = x > w - 150;
   return (
-    <div className="pointer-events-none absolute z-10 whitespace-nowrap rounded-lg border border-white/10 bg-ink-900/95 px-3 py-2 text-xs shadow-xl shadow-black/50 backdrop-blur"
+    <div className="pointer-events-none absolute z-10 whitespace-nowrap rounded-lg border border-line/15 bg-surface-strong px-3 py-2 text-xs shadow-xl shadow-line/20 backdrop-blur"
       style={{ left: x, top: y, transform: `translate(${flip ? "calc(-100% - 12px)" : "12px"}, -50%)` }}>
       {children}
     </div>
@@ -135,8 +135,8 @@ export function ContributionArea({ days, height = 200 }: { days: { date: string;
             role="img" aria-label={`過去 1 年の週別コントリビューション。最大 ${Math.max(...weeks.map((x) => x.count))} / 週`}>
             <defs>
               <linearGradient id="area-fill" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stopColor="#a78bfa" stopOpacity="0.45" />
-                <stop offset="1" stopColor="#a78bfa" stopOpacity="0" />
+                <stop offset="0" style={{ stopColor: "var(--chart-1)" }} stopOpacity="0.4" />
+                <stop offset="1" style={{ stopColor: "var(--chart-1)" }} stopOpacity="0" />
               </linearGradient>
               <clipPath id="area-reveal">
                 <rect x="0" y="0" height={height} width={seen ? w : 0} style={{ transition: reduced() ? "none" : "width 1.6s cubic-bezier(.3,.7,.2,1)" }} />
@@ -144,31 +144,31 @@ export function ContributionArea({ days, height = 200 }: { days: { date: string;
             </defs>
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={pad.l} x2={pad.l + iw} y1={y(t)} y2={y(t)} stroke="rgb(255 255 255 / .06)" strokeDasharray={t === 0 ? undefined : "2 4"} />
-                <text x={pad.l + iw + 8} y={y(t)} dy="0.32em" className="fill-zinc-500 font-mono text-[10px]">{t}</text>
+                <line x1={pad.l} x2={pad.l + iw} y1={y(t)} y2={y(t)} style={{ stroke: "var(--chart-grid)" }} strokeDasharray={t === 0 ? undefined : "2 4"} />
+                <text x={pad.l + iw + 8} y={y(t)} dy="0.32em" className="fill-fg-4 font-mono text-[10px]">{t}</text>
               </g>
             ))}
             {months.map(({ i, d }) => (
-              <text key={i} x={x(i)} y={height - 6} className="fill-zinc-500 font-mono text-[10px]" textAnchor={i === 0 ? "start" : "middle"}>
+              <text key={i} x={x(i)} y={height - 6} className="fill-fg-4 font-mono text-[10px]" textAnchor={i === 0 ? "start" : "middle"}>
                 {`${String(d.getFullYear()).slice(2)}/${String(d.getMonth() + 1).padStart(2, "0")}`}
               </text>
             ))}
             <g clipPath="url(#area-reveal)">
               <path d={area} fill="url(#area-fill)" />
-              <path d={line} fill="none" stroke="#a78bfa" strokeWidth={2} strokeLinejoin="round" />
+              <path d={line} fill="none" style={{ stroke: "var(--chart-1)" }} strokeWidth={2} strokeLinejoin="round" />
             </g>
             {hover !== null && (
               <g>
-                <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={pad.t + ih} stroke="rgb(255 255 255 / .25)" />
-                <circle cx={x(hover)} cy={y(weeks[hover].count)} r={5} fill="#a78bfa" stroke="#0d0d17" strokeWidth={2} />
+                <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={pad.t + ih} style={{ stroke: "var(--chart-cursor)" }} />
+                <circle cx={x(hover)} cy={y(weeks[hover].count)} r={5} style={{ fill: "var(--chart-1)", stroke: "var(--chart-dot-ring)" }} strokeWidth={2} />
               </g>
             )}
           </svg>
         )}
         {hover !== null && (
           <Tip x={x(hover)} y={y(weeks[hover].count)} w={w}>
-            <p className="text-zinc-400">{fmt(weeks[hover].start)} 〜 {fmt(weeks[hover].end)}</p>
-            <p className="mt-0.5 font-semibold text-white"><span className="font-mono text-sm">{weeks[hover].count}</span> contributions</p>
+            <p className="text-fg-3">{fmt(weeks[hover].start)} 〜 {fmt(weeks[hover].end)}</p>
+            <p className="mt-0.5 font-semibold text-fg"><span className="font-mono text-sm">{weeks[hover].count}</span> contributions</p>
           </Tip>
         )}
       </div>
@@ -179,7 +179,7 @@ export function ContributionArea({ days, height = 200 }: { days: { date: string;
 /* ------------------------------------------------------------------ Calendar heatmap */
 
 // 単一色相 (violet) の明度ステップ。暗い背景では明るいほど多い
-const HEAT = ["rgb(255 255 255 / .05)", "#3b2a6b", "#5b3fb0", "#8b6cf0", "#c4b5fd"];
+const HEAT = [0, 1, 2, 3, 4].map((n) => `var(--heat-${n})`);
 
 export function ContributionCalendar({ days }: { days: { date: string; count: number }[] }) {
   const [wrap, w] = useWidth<HTMLDivElement>();
@@ -201,16 +201,15 @@ export function ContributionCalendar({ days }: { days: { date: string; count: nu
           <svg width={24 + cols * (cell + gap)} height={7 * (cell + gap)} className="block" onPointerLeave={() => setHover(null)}
             role="img" aria-label="コントリビューションカレンダー">
             {["", "月", "", "水", "", "金", ""].map((l, r) => (
-              <text key={r} x={0} y={r * (cell + gap) + cell / 2} dy="0.32em" className="fill-zinc-600 text-[9px]">{l}</text>
+              <text key={r} x={0} y={r * (cell + gap) + cell / 2} dy="0.32em" className="fill-fg-4 text-[9px]">{l}</text>
             ))}
             {days.map((d, i) => {
               const k = i + first, c = Math.floor(k / 7), r = k % 7;
               const cx = 24 + c * (cell + gap), cy = r * (cell + gap);
               return (
                 <rect key={d.date} x={cx} y={cy} width={cell} height={cell} rx={2}
-                  fill={HEAT[level(d.count)]}
-                  stroke={hover?.i === i ? "#fff" : "none"} strokeWidth={1}
-                  style={{ opacity: seen ? 1 : 0, transition: reduced() ? "none" : `opacity .4s ${c * 18}ms` }}
+                  strokeWidth={1}
+                  style={{ fill: HEAT[level(d.count)], stroke: hover?.i === i ? "var(--heat-hover)" : "none", opacity: seen ? 1 : 0, transition: reduced() ? "none" : `opacity .4s ${c * 18}ms` }}
                   onPointerEnter={() => setHover({ i, x: cx + cell / 2, y: cy + cell / 2 })} />
               );
             })}
@@ -218,12 +217,12 @@ export function ContributionCalendar({ days }: { days: { date: string; count: nu
         )}
         {hover && (
           <Tip x={hover.x} y={hover.y} w={w}>
-            <span className="font-mono font-semibold text-white">{days[hover.i].count}</span>
-            <span className="text-zinc-400"> contributions · {new Date(days[hover.i].date).toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" })}</span>
+            <span className="font-mono font-semibold text-fg">{days[hover.i].count}</span>
+            <span className="text-fg-3"> contributions · {new Date(days[hover.i].date).toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" })}</span>
           </Tip>
         )}
       </div>
-      <div className="mt-2 flex items-center justify-end gap-1.5 text-[10px] text-zinc-500">
+      <div className="mt-2 flex items-center justify-end gap-1.5 text-[10px] text-fg-4">
         少 {HEAT.map((c) => <span key={c} className="size-2.5 rounded-[2px]" style={{ background: c }} />)} 多
       </div>
     </div>
@@ -251,7 +250,7 @@ export function Donut({ data, label }: { data: { name: string; color: string; va
       <div className="relative shrink-0">
         <svg width={140} height={140} viewBox="0 0 140 140" role="img" aria-label={`${label}: ${segs.map((s) => `${s.name} ${s.pct.toFixed(0)}%`).join(", ")}`}>
           <g transform="rotate(-90 70 70)">
-            <circle cx={70} cy={70} r={R} fill="none" stroke="rgb(255 255 255 / .04)" strokeWidth={SW} />
+            <circle cx={70} cy={70} r={R} fill="none" style={{ stroke: "var(--chart-track)" }} strokeWidth={SW} />
             {segs.map((s, i) => (
               <circle key={s.name} cx={70} cy={70} r={R} fill="none" stroke={s.color}
                 strokeWidth={hover === i ? SW + 6 : SW}
@@ -266,13 +265,13 @@ export function Donut({ data, label }: { data: { name: string; color: string; va
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           {active ? (
             <div>
-              <p className="font-mono text-xl font-semibold text-white">{active.pct.toFixed(0)}%</p>
-              <p className="max-w-[90px] truncate text-[11px] text-zinc-400">{active.name}</p>
+              <p className="font-mono text-xl font-semibold text-fg">{active.pct.toFixed(0)}%</p>
+              <p className="max-w-[90px] truncate text-[11px] text-fg-3">{active.name}</p>
             </div>
           ) : (
             <div>
-              <p className="font-mono text-xl font-semibold text-white">{data.length - (data.some((d) => d.name === "Other") ? 1 : 0)}{data.some((d) => d.name === "Other") ? "+" : ""}</p>
-              <p className="text-[11px] text-zinc-500">languages</p>
+              <p className="font-mono text-xl font-semibold text-fg">{data.length - (data.some((d) => d.name === "Other") ? 1 : 0)}{data.some((d) => d.name === "Other") ? "+" : ""}</p>
+              <p className="text-[11px] text-fg-4">languages</p>
             </div>
           )}
         </div>
@@ -281,10 +280,10 @@ export function Donut({ data, label }: { data: { name: string; color: string; va
         {segs.map((s, i) => (
           <li key={s.name}>
             <button onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}
-              className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left text-sm transition ${hover === i ? "bg-white/[0.06]" : ""}`}>
+              className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left text-sm transition ${hover === i ? "bg-line/[0.07]" : ""}`}>
               <span className="size-2.5 shrink-0 rounded-sm" style={{ background: s.color }} />
-              <span className="min-w-0 flex-1 truncate text-zinc-200">{s.name}</span>
-              <span className="font-mono text-xs tabular-nums text-zinc-500">{s.pct.toFixed(1)}%</span>
+              <span className="min-w-0 flex-1 truncate text-fg-2">{s.name}</span>
+              <span className="font-mono text-xs tabular-nums text-fg-4">{s.pct.toFixed(1)}%</span>
             </button>
           </li>
         ))}
@@ -313,8 +312,8 @@ export function HourBars({ hours, height = 180 }: { hours: number[]; height?: nu
           <svg width={w} height={height} className="block" onPointerLeave={() => setHover(null)} role="img" aria-label="時間帯別コミット数">
             {[0, max / 2, max].map((t) => (
               <g key={t}>
-                <line x1={pad.l} x2={pad.l + iw} y1={y(t)} y2={y(t)} stroke="rgb(255 255 255 / .06)" strokeDasharray={t === 0 ? undefined : "2 4"} />
-                <text x={pad.l - 6} y={y(t)} dy="0.32em" textAnchor="end" className="fill-zinc-500 font-mono text-[10px]">{t}</text>
+                <line x1={pad.l} x2={pad.l + iw} y1={y(t)} y2={y(t)} style={{ stroke: "var(--chart-grid)" }} strokeDasharray={t === 0 ? undefined : "2 4"} />
+                <text x={pad.l - 6} y={y(t)} dy="0.32em" textAnchor="end" className="fill-fg-4 font-mono text-[10px]">{t}</text>
               </g>
             ))}
             {hours.map((v, h) => {
@@ -329,8 +328,8 @@ export function HourBars({ hours, height = 180 }: { hours: number[]; height?: nu
                   {v > 0 && (
                     <path
                       d={`M${x},${pad.t + ih}V${top + r}Q${x},${top} ${x + r},${top}H${x + width - r}Q${x + width},${top} ${x + width},${top + r}V${pad.t + ih}Z`}
-                      fill={hover === null || hover === h ? "#22d3ee" : "rgb(34 211 238 / .35)"}
                       style={{
+                        fill: hover === null || hover === h ? "var(--chart-2)" : "var(--chart-2-dim)",
                         transformOrigin: `0 ${pad.t + ih}px`, transform: seen ? "scaleY(1)" : "scaleY(0)",
                         transition: reduced() ? "none" : `transform .7s cubic-bezier(.3,.7,.2,1) ${h * 30}ms, fill .15s`,
                       }} />
@@ -339,16 +338,16 @@ export function HourBars({ hours, height = 180 }: { hours: number[]; height?: nu
               );
             })}
             {[0, 6, 12, 18, 23].map((h) => (
-              <text key={h} x={pad.l + h * bw + bw / 2} y={height - 6} textAnchor="middle" className="fill-zinc-500 font-mono text-[10px]">{h}</text>
+              <text key={h} x={pad.l + h * bw + bw / 2} y={height - 6} textAnchor="middle" className="fill-fg-4 font-mono text-[10px]">{h}</text>
             ))}
           </svg>
         )}
         {hover !== null && (
           <Tip x={pad.l + hover * bw + bw / 2} y={y(hours[hover]) - 4} w={w}>
-            <p className="text-zinc-400">{hover}:00 – {hover}:59</p>
-            <p className="mt-0.5 font-semibold text-white">
+            <p className="text-fg-3">{hover}:00 – {hover}:59</p>
+            <p className="mt-0.5 font-semibold text-fg">
               <span className="font-mono text-sm">{hours[hover]}</span> commits
-              <span className="ml-1.5 font-normal text-zinc-500">({((hours[hover] / total) * 100).toFixed(1)}%)</span>
+              <span className="ml-1.5 font-normal text-fg-4">({((hours[hover] / total) * 100).toFixed(1)}%)</span>
             </p>
           </Tip>
         )}
