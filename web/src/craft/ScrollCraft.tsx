@@ -50,13 +50,17 @@ export function ScrollCraft() {
     const ro = new ResizeObserver(onScroll); // ページ遷移で高さが変わったとき
 
     (async () => {
+      // ページの描画を優先し、ブラウザの手が空いてから読み込む
+      await new Promise<void>((r) => ("requestIdleCallback" in window ? requestIdleCallback(() => r(), { timeout: 2500 }) : setTimeout(r, 1200)));
+      if (disposed) return;
+      const blob = (r: Response | null) => (r?.ok ? r.blob().then((b) => URL.createObjectURL(b)) : undefined);
+      const [skin, cape, { createCraft }] = await Promise.all([
+        fetch("/api/skin").catch(() => null).then(blob),
+        fetch("/api/skin?part=cape").catch(() => null).then(blob),
+        import("./scene"),
+      ]);
       // スキンが取れないとき (未設定・取得失敗) は何も出さない
-      const res = await fetch("/api/skin").catch(() => null);
-      if (!res?.ok || disposed) { if (res && !res.ok) console.warn("[craft] skin:", res.status, await res.text()); return; }
-      const skin = URL.createObjectURL(await res.blob());
-      const capeRes = await fetch("/api/skin?part=cape").catch(() => null);
-      const cape = capeRes?.ok ? URL.createObjectURL(await capeRes.blob()) : undefined;
-      const { createCraft } = await import("./scene");
+      if (!skin) { console.warn("[craft] skin を取得できませんでした"); return; }
       const s = measure();
       if (disposed || !s) return;
       craft.current = await createCraft({ canvas: el, width: s.width, height: innerHeight, blockPx: s.block, skin, cape });

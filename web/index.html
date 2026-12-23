@@ -11,9 +11,8 @@
     <meta name="robots" content="noindex" />
     <title>hcu.jp</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+    <!-- JS の読み込みを待たずに GitHub データの取得を始める (web/src/data.ts の fetch と同じリクエスト) -->
+    <link rel="preload" href="/api/public/portfolio" as="fetch" crossorigin="anonymous" />
   </head>
   <body>
     <div id="root"></div>

@@ -2,6 +2,8 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { portfolio, redirects, site } from "./pages/site.config.ts";
+import { fetchPortfolio } from "./shared/github-core.ts";
+import { contentForApi } from "./shared/portfolio-content.ts";
 
 /**
  * Cloudflare Pages 用のビルド:  npm run build → dist
@@ -61,9 +63,34 @@ function cloudflarePages(): Plugin {
   };
 }
 
+/**
+ * ビルド時に GitHub のデータを取得して dist/portfolio.json に置く。
+ * API (functions/api/public/portfolio.ts) はキャッシュが無いときにこれをすぐ返し、裏で最新を取りに行く。
+ * GITHUB_TOKEN があれば使う。失敗してもビルドは止めない。SNAPSHOT=0 で無効。
+ */
+function snapshot(): Plugin {
+  return {
+    name: "portfolio-snapshot",
+    apply: "build",
+    async generateBundle() {
+      if (process.env.SNAPSHOT === "0") return;
+      try {
+        const data = await Promise.race([
+          fetchPortfolio({ login: portfolio.github, org: portfolio.org, timezone: portfolio.timezone, token: process.env.GITHUB_TOKEN }),
+          new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout (60s)")), 60_000)),
+        ]);
+        this.emitFile({ type: "asset", fileName: "portfolio.json", source: JSON.stringify({ ...data, ...contentForApi(portfolio) }) });
+        this.info(`portfolio.json を作成 (token: ${data.hasToken ? "あり" : "なし"}, 警告 ${data.warnings?.length ?? 0} 件)`);
+      } catch (e) {
+        this.warn(`portfolio.json を作れませんでした: ${(e as Error).message}`);
+      }
+    },
+  };
+}
+
 export default defineConfig({
   root: "web",
-  plugins: [react(), tailwindcss(), cloudflarePages()],
+  plugins: [react(), tailwindcss(), cloudflarePages(), snapshot()],
   // three.js (マイクラ演出) は広い画面でだけ遅延読み込みするので、チャンクが大きくても初期表示には影響しない
   build: { outDir: "../dist", emptyOutDir: true, chunkSizeWarningLimit: 600 },
   server: {

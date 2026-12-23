@@ -10,8 +10,9 @@
  *   accent … 水色 (リンク・強調)、accent-2 … シアン
  */
 @theme {
-  --font-sans: "Inter", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  /* Web フォントは読み込まず OS のフォントを使う (表示を速くするため) */
+  --font-sans: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   --color-ink-950: #07070d;
   --color-fg: var(--fg);
   --color-fg-2: var(--fg-2);

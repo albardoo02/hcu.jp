@@ -15,7 +15,7 @@ albardoo02 のポートフォリオサイト。Cloudflare Pages で動きます�
 
 ```
 web/                                 React 19 + Vite + Tailwind CSS v4 (SPA)
-functions/api/public/portfolio.ts    GitHub データを返す Pages Function (エッジで 1 時間キャッシュ)
+functions/api/public/portfolio.ts    GitHub データを返す Pages Function (古いデータを即返して裏で更新)
 shared/github-core.ts                GitHub API の取得処理
 pages/site.config.ts                 自己紹介・Works・Skills・宣伝文・短縮 URL・OGP
 ```

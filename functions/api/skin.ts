@@ -62,7 +62,9 @@ export async function onRequestGet({ request, waitUntil }: Ctx): Promise<Respons
   }
   if (!img) {
     console.error("[skin]", tried);
-    return new Response(`unavailable: ${tried.join(", ")}`, { status: 502, headers: { "cache-control": "public, max-age=300" } });
+    const res = new Response(`unavailable: ${tried.join(", ")}`, { status: 404, headers: { "cache-control": "public, max-age=3600" } });
+    waitUntil(caches.default.put(key, res.clone())); // 取れなかったことも 1 時間覚えておく (毎回ミラーを回らない)
+    return res;
   }
 
   const res = new Response(img.body, {

@@ -75,7 +75,11 @@ CLI の場合: `npx wrangler pages secret put GITHUB_TOKEN --project-name hcu-jp
 
 ## キャッシュについて
 
-- `/api/public/portfolio`: GitHub の結果をエッジの Cache API に 1 時間 (取得に一部失敗した場合は 5 分) 保存
+- `/api/public/portfolio`: 閲覧者を GitHub の応答待ちにさせない作り (stale-while-revalidate)
+  - 1 時間以内の結果があればそのまま、古い結果 (30 日保存) があればそれを返してから裏で更新
+  - キャッシュが無いデータセンターでは、ビルド時に作った `dist/portfolio.json` を返してから裏で更新
+  - ビルドログに `portfolio.json を作成 (token: なし …)` と出る場合は、`GITHUB_TOKEN` をビルドでも使えるよう
+    Variables and Secrets に登録してください (無くても最初の 1 回が簡易表示になるだけで、すぐ最新に置き換わります)
 - `/api/skin`: スキン・マント画像を 1 日保存
 - `pages/site.config.ts` を変えて再デプロイすると、ポートフォリオのキャッシュは自動で切り替わります
 - Cache API はカスタムドメイン (hcu.jp) で有効です。`*.pages.dev` では効かないことがあり、その場合は毎回 GitHub API に問い合わせます
